@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>ZIPPER BANK</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{
+ --bg:#050807;--panel:#0b1a12;--green:#2ecc71;--green2:#1fa463;
+ --red:#e74c3c;--text:#e6fff2;--muted:#8fbfa6;--line:#0f3d2a;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,Arial;background:var(--bg);color:var(--text)}
+h1,h2,h3{margin:6px 0}
+.screen{display:none;padding:16px}
+.screen.active{display:block}
+.card{background:var(--panel);border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:0 0 0 1px var(--line)}
+input,button,select{width:100%;padding:12px;margin-top:8px;border-radius:12px;border:none;font-size:15px}
+input,select{background:#03120b;color:var(--text);box-shadow:inset 0 0 0 1px var(--line)}
+button{background:var(--green);color:#001b0f;font-weight:800;cursor:pointer}
+button.secondary{background:#145c3a;color:#c8ffe6}
+button.dark{background:#021009;color:#9fffd6}
+button.danger{background:var(--red);color:#fff}
+.nav{display:flex;gap:6px;flex-wrap:wrap}
+.nav button{flex:1}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row>*{flex:1}
+.small{font-size:12px;color:var(--muted)}
+hr{border:none;border-top:1px solid var(--line);margin:10px 0}
+.code{font-family:monospace;background:#020c08;padding:10px;border-radius:10px;white-space:pre-wrap}
+.badge{display:inline-block;padding:4px 8px;border-radius:999px;background:#0f3d2a;color:#b7ffe3;font-size:12px}
+table{width:100%;border-collapse:collapse}
+td,th{border-bottom:1px solid var(--line);padding:6px;text-align:left;font-size:13px}
+canvas{background:#020c08;border-radius:12px}
+</style>
+</head>
+<body>
+
+<!-- WELCOME -->
+<div id="welcome" class="screen active">
+ <div class="card">
+  <h1>ZIPPER BANK</h1>
+  <p class="small">Добро пожаловать</p>
+  <button onclick="show('login')">Войти</button>
+  <button class="secondary" onclick="show('create')">Создать виртуальную карту</button>
+ </div>
+</div>
+
+<!-- LOGIN -->
+<div id="login" class="screen">
+ <div class="card">
+  <h2>Вход</h2>
+  <input id="lCard" placeholder="Номер карты (0101 0202 0303 0404)">
+  <input id="lCVV" placeholder="CVV">
+  <input id="lExp" placeholder="Дата регистрации / срок (MM/YY)">
+  <input id="lPIN" placeholder="PIN">
+  <button onclick="login()">Войти</button>
+  <button class="dark" onclick="show('adminLogin')">Админ</button>
+  <div id="lErr" class="small"></div>
+ </div>
+ <button class="dark" onclick="show('welcome')">Назад</button>
+</div>
+
+<!-- CREATE -->
+<div id="create" class="screen">
+ <div class="card">
+  <h2>Выбор карты</h2>
+  <div class="card">
+   <h3>Дебетовая</h3>
+   <p class="small">Без кредита, стандартные переводы</p>
+   <button onclick="createCard('debit')">Создать</button>
+  </div>
+  <div class="card">
+   <h3>Кредитная</h3>
+   <p class="small">Кредит до 100 000. Штраф за просрочку.</p>
+   <input id="initCredit" type="number" placeholder="Начальный лимит (1000-10000)">
+   <button onclick="createCard('credit')">Создать</button>
+  </div>
+  <div class="card">
+   <h3>Детская</h3>
+   <p class="small">Привязка к родителю, лимиты и блокировки</p>
+   <input id="parentCard" placeholder="Карта родителя">
+   <button onclick="createCard('kids')">Создать</button>
+  </div>
+  <div class="card">
+   <h3>Спец «Муха»</h3>
+   <p class="small">Без комиссии</p>
+   <button onclick="createCard('mуха')">Создать</button>
+  </div>
+ </div>
+ <button class="dark" onclick="show('welcome')">Назад</button>
+</div>
+
+<div id="created" class="screen">
+ <div class="card">
+  <h2>Карта создана</h2>
+  <pre id="createdInfo" class="code"></pre>
+  <button onclick="show('login')">Готово</button>
+ </div>
+</div>
+
+<!-- DASH -->
+<div id="dash" class="screen">
+ <div class="card">
+  <h2 id="dTitle"></h2>
+  <div id="dData" class="small"></div>
+  <h3 id="dBal"></h3>
+  <div class="row">
+   <span class="badge" id="bType"></span>
+   <span class="badge">Баллы: <span id="bPts">0</span></span>
+  </div>
+ </div>
+ <div class="nav">
+  <button onclick="show('transfer')">Платежи</button>
+  <button onclick="show('credit')">Кредиты</button>
+  <button onclick="show('invest')">Инвестиции</button>
+  <button onclick="show('history')">История</button>
+  <button onclick="show('profile')">Профиль</button>
+  <button onclick="show('leader')">Лидерборд</button>
+ </div>
+ <button class="danger" onclick="logout()">Выйти</button>
+</div>
+
+<!-- TRANSFER -->
+<div id="transfer" class="screen">
+ <div class="card">
+  <h3>Перевод (комиссия 10%)</h3>
+  <input id="tTo" placeholder="Карта получателя">
+  <input id="tAmt" type="number" placeholder="Сумма">
+  <button onclick="transfer()">Отправить</button>
+ </div>
+ <button class="dark" onclick="show('dash')">Назад</button>
+</div>
+
+<!-- CREDIT -->
+<div id="credit" class="screen">
+ <div class="card">
+  <h3>Кредит</h3>
+  <div id="cInfo" class="small"></div>
+  <input id="cTake" type="number" placeholder="Взять кредит">
+  <select id="cMonths">
+   <option value="1">1 месяц</option>
+   <option value="3">3 месяца</option>
+   <option value="6">6 месяцев</option>
+  </select>
+  <button onclick="takeCredit()">Взять</button>
+  <hr>
+  <input id="cPay" type="number" placeholder="Погасить сумму">
+  <button onclick="payCredit()">Погасить</button>
+ </div>
+ <button class="dark" onclick="show('dash')">Назад</button>
+</div>
+
+<!-- INVEST -->
+<div id="invest" class="screen">
+ <div class="card">
+  <h3>Инвестиции</h3>
+  <select id="asset" onchange="drawChart()">
+   <option value="ART">ArtemCoin</option>
+   <option value="BTC">Bitcoin</option>
+  </select>
+  <canvas id="chart" width="300" height="120"></canvas>
+  <input id="iAmt" type="number" placeholder="Инвестировать">
+  <button onclick="invest()">Купить</button>
+ </div>
+ <button class="dark" onclick="show('dash')">Назад</button>
+</div>
+
+<!-- HISTORY -->
+<div id="history" class="screen">
+ <div class="card">
+  <h3>История операций</h3>
+  <table id="hTable"></table>
+ </div>
+ <button class="dark" onclick="show('dash')">Назад</button>
+</div>
+
+<!-- PROFILE -->
+<div id="profile" class="screen">
+ <div class="card">
+  <h3>Профиль</h3>
+  <div id="pInfo" class="small"></div>
+  <input id="newPin" placeholder="Новый PIN">
+  <button onclick="changePIN()">Сменить PIN</button>
+ </div>
+ <button class="dark" onclick="show('dash')">Назад</button>
+</div>
+
+<!-- LEADER -->
+<div id="leader" class="screen">
+ <div class="card">
+  <h3>Лидерборд (баллы)</h3>
+  <div id="leaderList"></div>
+ </div>
+ <button class="dark" onclick="show('dash')">Назад</button>
+</div>
+
+<!-- ADMIN -->
+<div id="adminLogin" class="screen">
+ <div class="card">
+  <h3>Админ вход</h3>
+  <input id="aCode" placeholder="Админ код">
+  <button onclick="adminLogin()">Войти</button>
+ </div>
+ <button class="dark" onclick="show('login')">Назад</button>
+</div>
+
+<div id="admin" class="screen">
+ <div class="card">
+  <h3>Админ панель</h3>
+  <input id="aCard" placeholder="Карта">
+  <input id="aAmt" type="number" placeholder="Сумма">
+  <div class="row">
+   <button onclick="aGive()">Выдать</button>
+   <button class="danger" onclick="aTake()">Забрать</button>
+  </div>
+  <hr>
+  <button class="secondary" onclick="aBlock()">Блок</button>
+  <button class="danger" onclick="aDelete()">Удалить</button>
+  <button class="dark" onclick="aLogin()">Зайти в аккаунт</button>
+  <hr>
+  <div id="aList" class="small"></div>
+ </div>
+ <button class="dark" onclick="show('login')">Выход</button>
+</div>
+
+<script>
+const ADMIN_CODE='ADMIN123';
+const ADMIN_CARD='0101 0202 0303 0404';
+const $=i=>document.getElementById(i);
+const show=i=>document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active',s.id===i));
+
+let users=JSON.parse(localStorage.getItem('zipper')||'{}');
+let cur=null;
+
+function save(){localStorage.setItem('zipper',JSON.stringify(users))}
+function rnd(n){return Math.floor(Math.random()*n)}
+function genCard(){return '4'+(1e15+rnd(9e15)).toString().slice(0,15)}
+function genCVV(){return (100+rnd(900)).toString()}
+function genExp(){let d=new Date();d.setFullYear(d.getFullYear()+3);return ('0'+(d.getMonth()+1)).slice(-2)+'/'+d.getFullYear().toString().slice(-2)}
+function now(){return new Date().toLocaleString()}
+
+function ensureAdmin(){
+ if(!users[ADMIN_CARD]){
+  users[ADMIN_CARD]={type:'admin',cvv:'999',exp:'12/28',pin:'0000',bal:999999,points:0,credit:0,creditDue:0,blocked:false,parent:null,limit:null,history:[]}
+ }
+}
+ensureAdmin(); save();
+
+function createCard(type){
+ let c= type==='admin'?ADMIN_CARD:genCard();
+ if(users[c]) return alert('Карта уже существует');
+ let u={type,cvv:genCVV(),exp:genExp(),pin:'0000',bal:1000,points:0,credit:0,creditDue:0,blocked:false,parent:null,limit:null,history:[]}
+ if(type==='credit'){
+  let lim=+$('initCredit').value||0;
+  if(lim<1000||lim>10000) return alert('Лимит 1000-10000');
+  u.bal=0; u.credit=lim; u.creditDue=Date.now()+30*864e5;
+ }
+ if(type==='kids'){
+  let p=$('parentCard').value;
+  if(!users[p]) return alert('Родитель не найден');
+  u.parent=p; u.limit=5000;
+ }
+ users[c]=u; save();
+ $('createdInfo').textContent=`Карта: ${c}\nPIN: 0000\nCVV: ${u.cvv}\nДата: ${u.exp}`;
+ show('created');
+}
+
+function login(){
+ let c=$('lCard').value.trim();
+ let u=users[c];
+ if(!u||u.blocked||$('lCVV').value!==u.cvv||$('lExp').value!==u.exp||$('lPIN').value!==u.pin){
+  $('lErr').textContent='Ошибка входа'; return;
+ }
+ cur=c; open();
+}
+
+function open(){
+ let u=users[cur];
+ $('dTitle').textContent='Карта '+cur;
+ $('dData').textContent=`CVV:${u.cvv} | Дата:${u.exp} | PIN:${u.pin}`;
+ $('dBal').textContent='Баланс: '+u.bal;
+ $('bType').textContent=u.type;
+ $('bPts').textContent=u.points;
+ $('pInfo').textContent=$('dData').textContent;
+ renderLeader(); renderCredit(); renderHistory(); drawChart();
+ show('dash');
+}
+
+function logout(){cur=null;show('welcome')}
+
+function addHist(txt){
+ users[cur].history.push({t:now(),txt});
+}
+
+function transfer(){
+ let to=$('tTo').value, a=+$('tAmt').value, u=users[cur];
+ if(!users[to]||a<=0) return alert('Ошибка');
+ if(u.type==='kids' && a>u.limit) return alert('Лимит ДК');
+ let fee=u.type==='mуха'?0:Math.floor(a*0.1);
+ if(u.bal<a+fee) return alert('Недостаточно');
+ u.bal-=a+fee; users[to].bal+=a;
+ u.points+=Math.floor(a*0.1);
+ addHist(`Перевод ${a} -> ${to} (комиссия ${fee})`);
+ save(); open();
+}
+
+function renderCredit(){
+ let u=users[cur];
+ $('cInfo').textContent=u.credit>0?`Долг: ${u.credit}`:'Кредита нет';
+}
+
+function takeCredit(){
+ let u=users[cur]; let a=+$('cTake').value;
+ if(u.type!=='credit'||u.credit>0||a>100000) return;
+ u.credit=a; u.bal+=a; u.creditDue=Date.now()+30*864e5;
+ addHist(`Взят кредит ${a}`);
+ save(); open();
+}
+
+function payCredit(){
+ let u=users[cur]; let a=+$('cPay').value;
+ if(a<=0||u.credit<=0) return;
+ u.credit-=a; u.bal-=a; if(u.credit<0)u.credit=0;
+ addHist(`Погашение кредита ${a}`);
+ save(); open();
+}
+
+// штраф раз в месяц
+setInterval(()=>{
+ Object.values(users).forEach(u=>{
+  if(u.credit>0 && Date.now()>u.creditDue){
+   u.bal-=u.credit;
+   u.creditDue=Date.now()+30*864e5;
+  }
+ });
+ save();
+},30000);
+
+function changePIN(){ users[cur].pin=$('newPin').value; save(); open() }
+
+function renderLeader(){
+ let l=$('leaderList'); l.innerHTML='';
+ Object.entries(users).sort((a,b)=>b[1].points-a[1].points)
+ .forEach(([c,u])=>l.innerHTML+=`<div>${c}: ${u.points}</div>`);
+}
+
+function renderHistory(){
+ let t=$('hTable'); t.innerHTML='<tr><th>Время</th><th>Операция</th></tr>';
+ users[cur].history.forEach(h=>t.innerHTML+=`<tr><td>${h.t}</td><td>${h.txt}</td></tr>`);
+}
+
+function adminLogin(){ if($('aCode').value===ADMIN_CODE){show('admin');renderAdmin()} }
+function renderAdmin(){
+ let a=$('aList'); a.innerHTML='';
+ Object.entries(users).forEach(([c,u])=>{
+  a.innerHTML+=`${c} | ${u.bal} | CVV:${u.cvv} | PIN:${u.pin} | ${u.type}<br>`;
+ });
+}
+function aGive(){let c=$('aCard').value,a=+$('aAmt').value;if(users[c]){users[c].bal+=a;save();renderAdmin()}}
+function aTake(){let c=$('aCard').value,a=+$('aAmt').value;if(users[c]){users[c].bal-=a;save();renderAdmin()}}
+function aBlock(){let c=$('aCard').value;if(users[c]){users[c].blocked=true;save();renderAdmin()}}
+function aDelete(){let c=$('aCard').value;if(c!==ADMIN_CARD){delete users[c];save();renderAdmin()}}
+function aLogin(){let c=$('aCard').value;if(users[c]){cur=c;open()}}
+
+// investments
+const prices={ART:10,BTC:30000};
+function drawChart(){
+ let c=$('chart'),ctx=c.getContext('2d');
+ ctx.clearRect(0,0,c.width,c.height);
+ ctx.strokeStyle='#2ecc71'; ctx.beginPath();
+ let p=prices[$('asset').value];
+ for(let i=0;i<20;i++){ ctx.lineTo(i*15, 100-Math.sin(i/2)*20); }
+ ctx.stroke();
+}
+function invest(){
+ let a=+$('iAmt').value; let u=users[cur];
+ if(u.bal<a) return;
+ u.bal-=a; u.points+=Math.floor(a/10);
+ addHist(`Инвестиция ${a}`);
+ save(); open();
+}
+</script>
+</body>
+</html>
+
